@@ -55,7 +55,13 @@ API key, no daily quota.
 
 `.github/workflows/deploy.yml`: every push to `main` builds and runs `wrangler deploy`; every Monday
 03:17 Beijing time it crawls the timetable again (a push reuses the cached copy while it is under
-7 days old; *Run workflow* with *recrawl* forces one). Secret: `CLOUDFLARE_API_TOKEN` (token
+7 days old and passes the coverage check). *Run workflow* with *recrawl* forces a fresh crawl.
+The crawler requires 5,000 trains. Before replacing the cache, deployment also requires at least
+80% of the larger of the cached train count and 9,585 (the week before the partial December 28
+crawl). A larger drop triggers a workflow warning and keeps the cached timetable. Without a cached
+copy the deployment fails and the live version stays in place.
+
+Secret: `CLOUDFLARE_API_TOKEN` (token
 `china-train-ci`: Workers Scripts Write + Account Settings Read, Workers Routes Write + Zone Read
 on deyaochen.com).
 

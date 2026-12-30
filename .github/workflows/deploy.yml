@@ -34,6 +34,12 @@ jobs:
 
       - run: npm ci
 
+      - name: Test timetable coverage check
+        run: |
+          rustc --edition 2021 --test scripts/check-coverage.rs -o "$RUNNER_TEMP/coverage-tests"
+          "$RUNNER_TEMP/coverage-tests"
+          rustc --edition 2021 scripts/check-coverage.rs -o "$RUNNER_TEMP/check-coverage"
+
       - name: Restore the last timetable
         id: cache
         uses: actions/cache/restore@v4
@@ -50,6 +56,8 @@ jobs:
             echo "a branch: no crawl, the cached timetable"
           elif [ ! -s "$f" ] || [ "${{ github.event_name }}" = schedule ] || [ "${{ inputs.recrawl }}" = true ] \
              || [ "$(( $(date +%s) - $(date -d "$(jq -r .generated "$f")" +%s) ))" -gt $((7*86400)) ]; then
+            echo crawl=true >> "$GITHUB_OUTPUT"
+          elif ! "$RUNNER_TEMP/check-coverage" "$f"; then
             echo crawl=true >> "$GITHUB_OUTPUT"
           else
             echo "cached timetable from $(jq -r .generated "$f") is fresh"
@@ -73,6 +81,7 @@ jobs:
           seeds="--seed crawler/seed-trains.json"
           [ -s public/timetable.json ] && seeds="$seeds --seed public/timetable.json"
           TZ=Asia/Shanghai crawler/target/release/timetable /tmp/timetable.json $seeds --search-minutes 20
+          "$RUNNER_TEMP/check-coverage" /tmp/timetable.json public/timetable.json
           mv /tmp/timetable.json public/timetable.json
           echo "trains: $(jq '.trains | length' public/timetable.json), stations: $(jq '.stations | length' public/timetable.json)"
 
